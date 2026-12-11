@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Pruebas — MiBodegaControl</title>
+<style>
+  :root{--tinta:#201e1a;--suave:#6f695f;--linea:#e4ded1;--fondo:#faf8f2;--papel:#fffdf8}
+  *{box-sizing:border-box} body{margin:0;background:var(--fondo);color:var(--tinta);font:13px/1.6 Consolas,"Cascadia Mono",monospace}
+  .marco{width:min(980px,calc(100% - 48px));margin:0 auto;padding:26px 0 40px}
+  header{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--linea);font-family:"Segoe UI",sans-serif}
+  .logo{width:32px;height:32px;border-radius:8px;background:var(--tinta);color:#fff;display:grid;place-items:center;font-weight:700}
+  h1{font-family:Georgia,serif;font-size:26px;margin:16px 0 4px}
+  .sub{color:var(--suave);font-family:"Segoe UI",sans-serif;font-size:13px;margin-bottom:16px}
+  .panel{background:var(--papel);border:1px solid var(--linea);border-radius:10px;padding:18px 20px}
+  pre{margin:0;white-space:pre-wrap}
+  .resumen{background:#e9f3ed;color:#2f6b4f;border:1px solid #c3ddcd;border-radius:8px;padding:12px 16px;font-family:'Segoe UI',sans-serif;font-weight:700;margin-bottom:14px}
+  .ok{color:#2f6b4f;font-weight:700}
+</style></head><body><div class="marco">
+  <header><div class="logo">MB</div><div><strong>MiBodegaControl</strong><div class="sub" style="margin:0">Salida de pruebas automatizadas · PFS 2</div></div></header>
+  <h1>Pruebas P0–P13</h1>
+  <p class="sub">Ejecutadas con <code>npm test</code> sobre una base temporal; el archivo se guarda en <code>pruebas/resultados.txt</code>.</p>
+  <div class="resumen">Resultado: 13 de 13 pruebas conformes</div>
+  <div class="panel"><pre>PFS 2 MiBodegaControl - pruebas de humo
+Base temporal: C:\Users\USER\AppData\Local\Temp\mibodega-smoke-L5IG2c\prueba.db
+
+P0  Sesión
+  OK  la API responde en /api/health
+  OK  rechaza credenciales incorrectas con 401
+  OK  inicia sesión como administrador
+  OK  recupera el perfil desde el token
+P1  Catálogo y stock mínimo
+  OK  crea un producto
+  OK  lo encuentra en la búsqueda
+  OK  detecta stock bajo al inicio
+P2  Recepción con dos lotes
+  OK  registra la recepción y calcula el total
+  OK  suma 18 unidades al stock
+  OK  guarda las dos líneas con sus lotes
+P3  Comprobante
+  OK  adjunta el comprobante
+  OK  descarga el archivo adjunto
+  OK  muestra los metadatos del comprobante
+P4  Venta y verificación de stock
+  OK  registra la venta y calcula el total
+  OK  descuenta primero el lote que vence antes (FEFO)
+  OK  el stock baja a 13
+  OK  rechaza la venta por stock insuficiente con 409
+  OK  el rechazo no descuenta stock
+P5  Ajuste e historial
+  OK  registra un ajuste negativo sobre el lote
+  OK  el historial reúne entradas, salida y ajuste
+  OK  la salida conserva su signo
+P6  Vencimientos y alertas
+  OK  clasifica el lote próximo como por vencer
+  OK  genera la alerta de vencimiento
+  OK  marca la alerta como atendida
+P7  Usuarios y perfiles
+  OK  crea un usuario cajero
+  OK  el cajero inicia sesión
+  OK  el cajero no puede listar usuarios
+  OK  el cajero sí puede registrar ventas
+  OK  desactiva al cajero
+  OK  el usuario desactivado ya no ingresa
+P9  Ventas, detalle y anulación
+  OK  registra una venta para el historial
+  OK  consulta el detalle de la venta con sus lotes
+  OK  anula la venta
+  OK  la venta queda en estado anulada
+  OK  la anulación repone el stock
+  OK  rechaza anular dos veces la misma venta
+P10  Reportes y exportación
+  OK  calcula el resumen de ventas del periodo
+  OK  lista los productos más vendidos
+  OK  exporta el reporte en CSV
+  OK  el CSV contiene las ventas del periodo
+P11  Usuarios: edición, reactivación y claves
+  OK  reactiva y edita el usuario
+  OK  el usuario reactivado vuelve a ingresar
+  OK  restablece la contraseña del usuario
+  OK  ingresa con la contraseña restablecida
+  OK  el usuario cambia su propia contraseña
+  OK  ingresa con su nueva contraseña
+P12  Configuración del negocio
+  OK  consulta el umbral de alertas
+  OK  actualiza el umbral de alertas
+  OK  usa el umbral configurado en vencimientos
+P13  Bitácora y auditoría
+  OK  lista los registros de auditoría
+  OK  incluye la acción de venta
+  OK  el cajero no puede ver la bitácora
+P8  Persistencia
+  OK  la API reinicia con la misma base
+  OK  el stock ajustado persiste tras el reinicio
+
+Resultado: 13 de 13 pruebas conformes.</pre></div>
+</div></body></html>
