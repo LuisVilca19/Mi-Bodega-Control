@@ -20,12 +20,12 @@
   code{background:#f1eee7;padding:1px 5px;border-radius:4px;font-size:12px}
   .sello{display:inline-block;background:#e9f2f6;color:#0f3f52;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600}
 </style></head><body><div class="marco">
-  <header><div class="logo">MB</div><div><strong>MiBodegaControl</strong><div class="sub" style="margin:0">Evidencias sobre PostgreSQL · PFS 2</div></div><div style="margin-left:auto" class="sello">10/12/2026, 8:12:11 p. m.</div></header>
+  <header><div class="logo">MB</div><div><strong>MiBodegaControl</strong><div class="sub" style="margin:0">Evidencias sobre PostgreSQL · PFS 2</div></div><div style="margin-left:auto" class="sello">10/12/2026, 8:18:42 p. m.</div></header>
   <h1>Modelo implementado y consultas de control</h1>
   <p class="sub">Base Neon <code>bd_MiBodegaControl</code> · 11 tablas operativas + bitácora · consultas ejecutadas con <code>pg</code>.</p>
 
   <div class="rejilla">
-    <div class="panel"><h2 style="margin-top:0">Conteo por tabla</h2><table><thead><tr><th>Tabla</th><th class="num">Filas</th></tr></thead><tbody><tr><td>negocio</td><td class="num">1</td></tr><tr><td>usuario</td><td class="num">2</td></tr><tr><td>producto</td><td class="num">14</td></tr><tr><td>lote</td><td class="num">15</td></tr><tr><td>recepcion</td><td class="num">3</td></tr><tr><td>detalle_recepcion</td><td class="num">15</td></tr><tr><td>comprobante</td><td class="num">0</td></tr><tr><td>venta</td><td class="num">4</td></tr><tr><td>detalle_venta</td><td class="num">10</td></tr><tr><td>movimiento</td><td class="num">25</td></tr><tr><td>alerta</td><td class="num">0</td></tr><tr><td>bitacora</td><td class="num">8</td></tr></tbody></table></div>
+    <div class="panel"><h2 style="margin-top:0">Conteo por tabla</h2><table><thead><tr><th>Tabla</th><th class="num">Filas</th></tr></thead><tbody><tr><td>negocio</td><td class="num">1</td></tr><tr><td>usuario</td><td class="num">2</td></tr><tr><td>producto</td><td class="num">14</td></tr><tr><td>lote</td><td class="num">15</td></tr><tr><td>recepcion</td><td class="num">3</td></tr><tr><td>detalle_recepcion</td><td class="num">15</td></tr><tr><td>comprobante</td><td class="num">0</td></tr><tr><td>venta</td><td class="num">4</td></tr><tr><td>detalle_venta</td><td class="num">10</td></tr><tr><td>movimiento</td><td class="num">25</td></tr><tr><td>alerta</td><td class="num">0</td></tr><tr><td>bitacora</td><td class="num">9</td></tr></tbody></table></div>
     <div class="panel"><h2 style="margin-top:0">Integridad del stock</h2><div class="ok">Consulta sin diferencias: el saldo de cada lote coincide con la suma de sus movimientos.</div><p class="sub" style="margin:12px 0 0">La consulta compara <code>lote.cantidad_disponible</code> con la suma de <code>movimiento.cantidad</code>.</p></div>
   </div>
 
