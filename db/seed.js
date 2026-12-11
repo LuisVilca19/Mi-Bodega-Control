@@ -6,17 +6,17 @@ const ahora = new Date();
 const iso = (dias = 0, horas = 0) => new Date(ahora.getTime() + dias * 864e5 + horas * 36e5).toISOString();
 const fecha = (dias = 0) => iso(dias).slice(0, 10);
 
-export function sembrar(db) {
+export async function sembrar(db) {
   const negocioId = rnd();
   const adminId = rnd();
   const cajeroId = rnd();
 
-  db.prepare('INSERT INTO negocio (id, nombre, ruc, direccion, dias_alerta, activo) VALUES (?, ?, ?, ?, 20, 1)')
+  await db.prepare('INSERT INTO negocio (id, nombre, ruc, direccion, dias_alerta, activo) VALUES (?, ?, ?, ?, 20, 1)')
     .run(negocioId, 'Bodega Doña Rosa', '10456789123', 'Av. Balta 512, Moquegua');
 
-  db.prepare('INSERT INTO usuario (id, negocio_id, nombre, correo, hash_contrasena, perfil, activo) VALUES (?, ?, ?, ?, ?, ?, 1)')
+  await db.prepare('INSERT INTO usuario (id, negocio_id, nombre, correo, hash_contrasena, perfil, activo) VALUES (?, ?, ?, ?, ?, ?, 1)')
     .run(adminId, negocioId, 'Luis Vilca', 'admin@mibodega.pe', hashPassword('Admin123!'), 'admin');
-  db.prepare('INSERT INTO usuario (id, negocio_id, nombre, correo, hash_contrasena, perfil, activo) VALUES (?, ?, ?, ?, ?, ?, 1)')
+  await db.prepare('INSERT INTO usuario (id, negocio_id, nombre, correo, hash_contrasena, perfil, activo) VALUES (?, ?, ?, ?, ?, ?, 1)')
     .run(cajeroId, negocioId, 'Rosa Quispe', 'cajero@mibodega.pe', hashPassword('Cajero123!'), 'cajero');
 
   const productos = [
@@ -39,52 +39,52 @@ export function sembrar(db) {
   const porNombre = {};
   for (const [clave, nombre, categoria, unidad, precio, minimo] of productos) {
     const id = rnd();
-    db.prepare('INSERT INTO producto (id, negocio_id, nombre, categoria, unidad, precio_venta, stock_minimo, activo) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
+    await db.prepare('INSERT INTO producto (id, negocio_id, nombre, categoria, unidad, precio_venta, stock_minimo, activo) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
       .run(id, negocioId, nombre, categoria, unidad, precio, minimo);
     porNombre[clave] = { id, nombre, precio };
   }
 
-  function recepcion(proveedor, diasAtras, lineas) {
+  async function recepcion(proveedor, diasAtras, lineas) {
     const recepcionId = rnd();
-    db.prepare('INSERT INTO recepcion (id, negocio_id, usuario_id, proveedor, fecha, total) VALUES (?, ?, ?, ?, ?, 0)')
+    await db.prepare('INSERT INTO recepcion (id, negocio_id, usuario_id, proveedor, fecha, total) VALUES (?, ?, ?, ?, ?, 0)')
       .run(recepcionId, negocioId, adminId, proveedor, iso(diasAtras));
 
     let total = 0;
     for (const linea of lineas) {
       const producto = porNombre[linea.producto];
       const loteId = rnd();
-      db.prepare('INSERT INTO lote (id, producto_id, codigo, cantidad_inicial, cantidad_disponible, fecha_vencimiento) VALUES (?, ?, ?, ?, ?, ?)')
+      await db.prepare('INSERT INTO lote (id, producto_id, codigo, cantidad_inicial, cantidad_disponible, fecha_vencimiento) VALUES (?, ?, ?, ?, ?, ?)')
         .run(loteId, producto.id, linea.codigo, linea.cantidad, linea.cantidad, fecha(linea.vence));
 
       const subtotal = Math.round(linea.cantidad * linea.costo * 100) / 100;
-      db.prepare('INSERT INTO detalle_recepcion (id, recepcion_id, producto_id, lote_id, cantidad, costo_unitario, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      await db.prepare('INSERT INTO detalle_recepcion (id, recepcion_id, producto_id, lote_id, cantidad, costo_unitario, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(rnd(), recepcionId, producto.id, loteId, linea.cantidad, linea.costo, subtotal);
 
-      db.prepare('INSERT INTO movimiento (id, negocio_id, producto_id, lote_id, usuario_id, tipo, cantidad, motivo, fecha, referencia_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      await db.prepare('INSERT INTO movimiento (id, negocio_id, producto_id, lote_id, usuario_id, tipo, cantidad, motivo, fecha, referencia_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .run(rnd(), negocioId, producto.id, loteId, adminId, 'entrada', linea.cantidad, `Recepción de ${proveedor}`, iso(diasAtras), recepcionId);
 
       total += subtotal;
     }
 
-    db.prepare('UPDATE recepcion SET total = ? WHERE id = ?').run(Math.round(total * 100) / 100, recepcionId);
+    await db.prepare('UPDATE recepcion SET total = ? WHERE id = ?').run(Math.round(total * 100) / 100, recepcionId);
     return recepcionId;
   }
 
-  recepcion('Distribuidora Andina', -6, [
+  await recepcion('Distribuidora Andina', -6, [
     { producto: 'leche', codigo: 'L-2026-01', cantidad: 8, costo: 3.2, vence: 3 },
     { producto: 'leche', codigo: 'L-2026-02', cantidad: 14, costo: 3.25, vence: 40 },
     { producto: 'yogurt', codigo: 'Y-2026-01', cantidad: 4, costo: 3.9, vence: 7 },
     { producto: 'pan', codigo: 'P-2026-01', cantidad: 4, costo: 4.1, vence: 2 },
   ]);
 
-  recepcion('Comercial Sur', -3, [
+  await recepcion('Comercial Sur', -3, [
     { producto: 'arroz', codigo: 'A-2026-01', cantidad: 10, costo: 4.2, vence: 90 },
     { producto: 'aceite', codigo: 'AC-2026-01', cantidad: 8, costo: 8.1, vence: 120 },
     { producto: 'azucar', codigo: 'Z-2026-01', cantidad: 10, costo: 3.9, vence: 60 },
     { producto: 'fideos', codigo: 'F-2026-01', cantidad: 12, costo: 2.4, vence: 45 },
   ]);
 
-  recepcion('Mayorista Moquegua', -1, [
+  await recepcion('Mayorista Moquegua', -1, [
     { producto: 'gaseosa', codigo: 'G-2026-01', cantidad: 12, costo: 5.6, vence: 30 },
     { producto: 'agua', codigo: 'AG-2026-01', cantidad: 24, costo: 1.2, vence: 180 },
     { producto: 'detergente', codigo: 'D-2026-01', cantidad: 6, costo: 6.9, vence: 200 },
@@ -94,13 +94,13 @@ export function sembrar(db) {
     { producto: 'atun', codigo: 'AT-2026-01', cantidad: 8, costo: 3.7, vence: 150 },
   ]);
 
-  function venta(diasAtras, horas, items) {
+  async function venta(diasAtras, horas, items) {
     const ventaId = rnd();
     const planes = [];
 
     for (const item of items) {
       const producto = porNombre[item.producto];
-      const lotes = db.prepare(`
+      const lotes = await db.prepare(`
         SELECT * FROM lote
         WHERE producto_id = ? AND cantidad_disponible > 0
         ORDER BY CASE WHEN fecha_vencimiento IS NULL THEN 1 ELSE 0 END, fecha_vencimiento, codigo
@@ -120,44 +120,44 @@ export function sembrar(db) {
       }
     }
 
-    db.prepare('INSERT INTO venta (id, negocio_id, usuario_id, fecha, total, estado) VALUES (?, ?, ?, ?, 0, ?)')
+    await db.prepare('INSERT INTO venta (id, negocio_id, usuario_id, fecha, total, estado) VALUES (?, ?, ?, ?, 0, ?)')
       .run(ventaId, negocioId, cajeroId, iso(diasAtras, horas), 'confirmada');
 
     let total = 0;
     for (const plan of planes) {
       const subtotal = Math.round(plan.cantidad * plan.producto.precio * 100) / 100;
-      db.prepare('INSERT INTO detalle_venta (id, venta_id, producto_id, lote_id, cantidad, precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      await db.prepare('INSERT INTO detalle_venta (id, venta_id, producto_id, lote_id, cantidad, precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(rnd(), ventaId, plan.producto.id, plan.lote.id, plan.cantidad, plan.producto.precio, subtotal);
 
-      db.prepare('UPDATE lote SET cantidad_disponible = cantidad_disponible - ? WHERE id = ?')
+      await db.prepare('UPDATE lote SET cantidad_disponible = cantidad_disponible - ? WHERE id = ?')
         .run(plan.cantidad, plan.lote.id);
 
-      db.prepare('INSERT INTO movimiento (id, negocio_id, producto_id, lote_id, usuario_id, tipo, cantidad, motivo, fecha, referencia_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      await db.prepare('INSERT INTO movimiento (id, negocio_id, producto_id, lote_id, usuario_id, tipo, cantidad, motivo, fecha, referencia_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .run(rnd(), negocioId, plan.producto.id, plan.lote.id, cajeroId, 'salida', -plan.cantidad, 'Venta', iso(diasAtras, horas), ventaId);
 
       total += subtotal;
     }
 
-    db.prepare('UPDATE venta SET total = ? WHERE id = ?').run(Math.round(total * 100) / 100, ventaId);
+    await db.prepare('UPDATE venta SET total = ? WHERE id = ?').run(Math.round(total * 100) / 100, ventaId);
   }
 
-  venta(-1, 0, [
+  await venta(-1, 0, [
     { producto: 'leche', cantidad: 2 },
     { producto: 'arroz', cantidad: 1 },
     { producto: 'gaseosa', cantidad: 2 },
   ]);
 
-  venta(0, -6, [
+  await venta(0, -6, [
     { producto: 'leche', cantidad: 3 },
     { producto: 'pan', cantidad: 1 },
   ]);
 
-  venta(0, -2, [
+  await venta(0, -2, [
     { producto: 'agua', cantidad: 4 },
     { producto: 'galletas', cantidad: 2 },
   ]);
 
-  venta(-2, 0, [
+  await venta(-2, 0, [
     { producto: 'detergente', cantidad: 1 },
     { producto: 'papel', cantidad: 1 },
     { producto: 'atun', cantidad: 2 },
@@ -172,10 +172,10 @@ export function sembrar(db) {
     ['venta', 'venta', 'ok', -1, -6],
   ];
   for (const [accion, entidad, resultado, dias, horas] of bitacoras) {
-    db.prepare('INSERT INTO bitacora (id, negocio_id, usuario_id, accion, entidad, resultado, fecha) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    await db.prepare('INSERT INTO bitacora (id, negocio_id, usuario_id, accion, entidad, resultado, fecha) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(rnd(), negocioId, accion === 'venta' ? cajeroId : adminId, accion, entidad, resultado, iso(dias, horas));
   }
 
-  db.prepare('INSERT INTO bitacora (id, negocio_id, usuario_id, accion, entidad, resultado, fecha) VALUES (?, ?, ?, ?, ?, ?, ?)')
+  await db.prepare('INSERT INTO bitacora (id, negocio_id, usuario_id, accion, entidad, resultado, fecha) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .run(rnd(), negocioId, adminId, 'sembrado', 'base', 'datos demo cargados', new Date().toISOString());
 }

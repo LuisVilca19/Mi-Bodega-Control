@@ -1,3 +1,6 @@
+-- Esquema SQLite histórico del PFS 1.
+-- La versión vigente para el PFS 2 es db/schema.pg.sql (PostgreSQL/Neon).
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS negocio (

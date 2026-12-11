@@ -2,11 +2,12 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { RAIZ } from './db.js';
+import { RAIZ, inicializar, pool } from './db.js';
 import { authRouter, api } from './routes.js';
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 const ORIGENES = (process.env.CORS_ORIGIN || '').split(',').map((valor) => valor.trim()).filter(Boolean);
 app.use((req, res, next) => {
@@ -52,9 +53,27 @@ app.use((error, req, res, next) => {
 });
 
 const puerto = Number(process.env.PORT) || 4000;
-app.listen(puerto, () => {
-  console.log(`MiBodegaControl API escuchando en http://localhost:${puerto}`);
-  if (!fs.existsSync(path.join(dist, 'index.html'))) {
-    console.log('Aviso: web/dist no existe. Ejecute "npm run build" o use el servidor de Vite.');
-  }
+
+async function main() {
+  await inicializar();
+  const servidor = app.listen(puerto, () => {
+    console.log(`MiBodegaControl API escuchando en http://localhost:${puerto}`);
+    if (!fs.existsSync(path.join(dist, 'index.html'))) {
+      console.log('Aviso: web/dist no existe. Ejecute "npm run build" o use el servidor de Vite.');
+    }
+  });
+
+  const cerrar = async () => {
+    servidor.close(async () => {
+      await pool.end().catch(() => {});
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', cerrar);
+  process.on('SIGINT', cerrar);
+}
+
+main().catch((error) => {
+  console.error('No se pudo iniciar MiBodegaControl:', error.message);
+  process.exit(1);
 });

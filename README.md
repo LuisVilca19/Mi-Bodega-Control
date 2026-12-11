@@ -5,12 +5,27 @@ bodegas de barrio. Evoluciona el PFS 1 con historial de ventas, anulación con
 reposición de stock, reportes exportables, auditoría visible, configuración del
 negocio y gestión completa de usuarios.
 
+La persistencia usa **PostgreSQL administrado en Neon**. La API está escrita con
+`pg` y recibe la conexión por `DATABASE_URL`.
+
 ## Requisitos
 
-- Node.js 24 o superior (incluye `node:sqlite`).
+- Node.js 24 o superior.
+- Una base PostgreSQL en Neon.
 - npm 11.
 
-No requiere PostgreSQL, Docker ni cuentas externas.
+## Configuración
+
+Crea `.env.local` en esta carpeta:
+
+```env
+DATABASE_URL=postgresql://usuario:password@ep-...-pooler.../bd_MiBodegaControl?sslmode=require
+JWT_SECRET=una-cadena-larga-y-aleatoria
+```
+
+`.env.local`, `.env`, `.env.production` y `.neon` están excluidos de Git.
+
+La API ejecuta `db/schema.pg.sql` al arrancar y siembra la base si está vacía.
 
 ## Primera ejecución
 
@@ -23,8 +38,6 @@ npm start
 
 Abrir `http://localhost:4000`.
 
-La base `db/mibodega.db` se crea y se siembra sola en el primer arranque.
-
 ## Usuarios demo
 
 | Correo | Contraseña | Perfil |
@@ -35,7 +48,7 @@ La base `db/mibodega.db` se crea y se siembra sola en el primer arranque.
 ## Módulos del PFS 2
 
 - Catálogo e inventario con stock mínimo, baja y reactivación.
-- Recepciones con lotes, vencimientos y comprobante adjunto.
+- Recepciones con lotes, vencimientos y comprobante en `BYTEA`.
 - Ventas con FEFO, historial, detalle, comprobante interno y anulación.
 - Reportes por periodo, productos más vendidos y exportación CSV.
 - Vencimientos, alertas y umbral configurable de días.
@@ -50,19 +63,33 @@ La base `db/mibodega.db` se crea y se siembra sola en el primer arranque.
 | `npm start` | API en el puerto 4000 y SPA servida |
 | `npm run dev:api` | API con recarga automática |
 | `npm run dev:web` | Vite en 5173 con proxy a la API |
-| `npm test` | Pruebas P0–P13 y archivo `pruebas/resultados.txt` |
-| `npm run evidencias` | Genera evidencias de base y reporte HTML |
-| `npm run db:reset` | Borra la base para volver a sembrar |
+| `npm test` | Pruebas P0–P13 contra el branch `test` de Neon |
+| `npm run evidencias` | Genera `db/evidencias.html` y el reporte de pruebas |
+| `npm run db:reset` | Reinicia una base descartable; requiere `NEON_BRANCH=test` |
 | `npm run demo:comprobante` | Genera `ejemplos/comprobante-demo.pdf` |
+
+## Pruebas contra Neon
+
+Las pruebas son destructivas: eliminan el esquema `public` antes de empezar.
+Por eso requieren el branch `test`:
+
+```powershell
+neon checkout test
+npm test
+neon checkout production
+```
+
+Si no usas la CLI, define `NEON_BRANCH=test` y `DATABASE_URL` apuntando a una
+base descartable. Nunca ejecutes `npm test` contra producción.
 
 ## Estructura
 
 ```
-api/        Express 5, módulos y seguridad JWT
+api/        Express 5, pg y seguridad JWT
 web/        React 19 + TypeScript + Vite
-db/         schema.sql, sembrado y base
+db/         schema.pg.sql, sembrado y evidencias
 pruebas/    smoke.mjs y reporte HTML
-almacen/    comprobantes cargados (simula S3)
+almacen/    reservado para compatibilidad local
 ejemplos/   archivo de ejemplo para adjuntar
 ```
 

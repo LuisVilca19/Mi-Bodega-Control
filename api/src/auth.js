@@ -1,7 +1,11 @@
+import './env.js';
 import crypto from 'node:crypto';
 
-const SECRET = process.env.JWT_SECRET || 'mibodega-control-pfs2-dev-secret-2026';
 const DURACION_SEGUNDOS = 60 * 60 * 8;
+
+function secreto() {
+  return process.env.JWT_SECRET || 'mibodega-control-pfs2-dev-secret-2026';
+}
 
 function base64url(value) {
   return Buffer.from(value).toString('base64url');
@@ -33,7 +37,7 @@ export function firmarToken(usuario) {
     exp: Math.floor(Date.now() / 1000) + DURACION_SEGUNDOS,
   }));
   const cuerpo = `${header}.${payload}`;
-  const firma = crypto.createHmac('sha256', SECRET).update(cuerpo).digest('base64url');
+  const firma = crypto.createHmac('sha256', secreto()).update(cuerpo).digest('base64url');
   return `${cuerpo}.${firma}`;
 }
 
@@ -41,7 +45,7 @@ export function verificarToken(token) {
   const partes = String(token || '').split('.');
   if (partes.length !== 3) throw new Error('Token inválido');
   const [header, payload, firma] = partes;
-  const esperada = crypto.createHmac('sha256', SECRET).update(`${header}.${payload}`).digest('base64url');
+  const esperada = crypto.createHmac('sha256', secreto()).update(`${header}.${payload}`).digest('base64url');
   const a = Buffer.from(firma);
   const b = Buffer.from(esperada);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('Token inválido');

@@ -10,4 +10,7 @@ pruebas/resultados.txt
 *.log
 
 .env
+.env.local
+.env.production
+.env.test
 .neon

@@ -1,42 +1,46 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import '../api/src/env.js';
+import { pool } from '../api/src/db.js';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const rutaDb = process.env.DB_PATH || path.join(RAIZ, 'db', 'mibodega.db');
-const db = new DatabaseSync(rutaDb, { readOnly: true });
 
 const tablas = ['negocio', 'usuario', 'producto', 'lote', 'recepcion', 'detalle_recepcion', 'comprobante', 'venta', 'detalle_venta', 'movimiento', 'alerta', 'bitacora'];
-const conteos = tablas.map((tabla) => ({ tabla, filas: db.prepare(`SELECT COUNT(*) AS total FROM ${tabla}`).get().total }));
+const conteos = [];
+for (const tabla of tablas) {
+  const { rows } = await pool.query(`SELECT COUNT(*)::int AS total FROM ${tabla}`);
+  conteos.push({ tabla, filas: rows[0].total });
+}
 
-const stock = db.prepare(`
+const { rows: stock } = await pool.query(`
   SELECT p.nombre, p.categoria, p.stock_minimo,
          COALESCE(SUM(l.cantidad_disponible), 0) AS stock
   FROM producto p LEFT JOIN lote l ON l.producto_id = p.id
   WHERE p.activo = 1
-  GROUP BY p.id ORDER BY p.nombre
-`).all();
+  GROUP BY p.id, p.nombre, p.categoria, p.stock_minimo
+  ORDER BY p.nombre
+`);
 
-const integridad = db.prepare(`
+const { rows: integridad } = await pool.query(`
   SELECT l.id AS lote, p.nombre AS producto,
          l.cantidad_disponible,
          COALESCE(SUM(m.cantidad), 0) AS saldo_movimientos
   FROM lote l
   JOIN producto p ON p.id = l.producto_id
   LEFT JOIN movimiento m ON m.lote_id = l.id
-  GROUP BY l.id
+  GROUP BY l.id, p.nombre, l.cantidad_disponible
   HAVING l.cantidad_disponible <> COALESCE(SUM(m.cantidad), 0)
-`).all();
+`);
 
-const ventas = db.prepare(`
+const { rows: ventas } = await pool.query(`
   SELECT v.fecha, v.total, v.estado, u.nombre AS usuario,
-         (SELECT COUNT(*) FROM detalle_venta d WHERE d.venta_id = v.id) AS lineas
+         (SELECT COUNT(*)::int FROM detalle_venta d WHERE d.venta_id = v.id) AS lineas
   FROM venta v JOIN usuario u ON u.id = v.usuario_id
   ORDER BY v.fecha DESC LIMIT 6
-`).all();
+`);
 
 const filasConteo = conteos.map((fila) => `<tr><td>${fila.tabla}</td><td class="num">${fila.filas}</td></tr>`).join('');
-const filasStock = stock.map((fila) => `<tr><td>${fila.nombre}</td><td>${fila.categoria || '—'}</td><td class="num">${fila.stock}</td><td class="num">${fila.stock_minimo}</td></tr>`).join('');
+const filasStock = stock.map((fila) => `<tr><td>${fila.nombre}</td><td>${fila.categoria || '—'}</td><td class="num">${Number(fila.stock).toFixed(0)}</td><td class="num">${Number(fila.stock_minimo).toFixed(0)}</td></tr>`).join('');
 const filasVentas = ventas.map((fila) => `<tr><td>${new Date(fila.fecha).toLocaleString('es-PE')}</td><td>${fila.usuario}</td><td class="num">${fila.lineas}</td><td class="num">S/ ${Number(fila.total).toFixed(2)}</td><td>${fila.estado}</td></tr>`).join('');
 
 const integridadHtml = integridad.length
@@ -44,7 +48,7 @@ const integridadHtml = integridad.length
   : '<div class="ok">Consulta sin diferencias: el saldo de cada lote coincide con la suma de sus movimientos.</div>';
 
 const html = `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Evidencias SQLite — MiBodegaControl</title>
+<html lang="es"><head><meta charset="utf-8"><title>Evidencias PostgreSQL — MiBodegaControl</title>
 <style>
   :root{--tinta:#201e1a;--suave:#6f695f;--linea:#e4ded1;--fondo:#faf8f2;--papel:#fffdf8;--azul:#145a75;--verde:#2f6b4f}
   *{box-sizing:border-box} body{margin:0;background:var(--fondo);color:var(--tinta);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
@@ -65,9 +69,9 @@ const html = `<!doctype html>
   code{background:#f1eee7;padding:1px 5px;border-radius:4px;font-size:12px}
   .sello{display:inline-block;background:#e9f2f6;color:#0f3f52;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600}
 </style></head><body><div class="marco">
-  <header><div class="logo">MB</div><div><strong>MiBodegaControl</strong><div class="sub" style="margin:0">Evidencias sobre SQLite · PFS 2</div></div><div style="margin-left:auto" class="sello">${new Date().toLocaleString('es-PE')}</div></header>
+  <header><div class="logo">MB</div><div><strong>MiBodegaControl</strong><div class="sub" style="margin:0">Evidencias sobre PostgreSQL · PFS 2</div></div><div style="margin-left:auto" class="sello">${new Date().toLocaleString('es-PE')}</div></header>
   <h1>Modelo implementado y consultas de control</h1>
-  <p class="sub">Archivo <code>db/mibodega.db</code> · 11 tablas operativas + bitácora · consultas ejecutadas con <code>node:sqlite</code>.</p>
+  <p class="sub">Base Neon <code>bd_MiBodegaControl</code> · 11 tablas operativas + bitácora · consultas ejecutadas con <code>pg</code>.</p>
 
   <div class="rejilla">
     <div class="panel"><h2 style="margin-top:0">Conteo por tabla</h2><table><thead><tr><th>Tabla</th><th class="num">Filas</th></tr></thead><tbody>${filasConteo}</tbody></table></div>
@@ -82,4 +86,5 @@ const html = `<!doctype html>
 </div></body></html>`;
 
 fs.writeFileSync(path.join(RAIZ, 'db', 'evidencias.html'), html);
+await pool.end();
 console.log('Evidencias generadas en db/evidencias.html');

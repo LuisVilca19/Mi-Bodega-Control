@@ -2,16 +2,34 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import pg from 'pg';
+import '../api/src/env.js';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const PUERTO = 4123;
 const BASE = `http://localhost:${PUERTO}`;
-const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'mibodega-smoke-'));
-const DB_PATH = path.join(carpeta, 'prueba.db');
-const ALMACEN_PATH = path.join(carpeta, 'almacen');
+const ALMACEN_PATH = path.join(os.tmpdir(), `mibodega-smoke-almacen-${Date.now()}`);
 
 const lineas = [];
 let servidor = null;
+
+async function prepararBase() {
+  if (process.env.NEON_BRANCH !== 'test' && process.env.ALLOW_DB_RESET !== '1') {
+    throw new Error('Las pruebas requieren NEON_BRANCH=test o ALLOW_DB_RESET=1 para no borrar producción');
+  }
+  if (!process.env.DATABASE_URL) {
+    throw new Error('Falta DATABASE_URL para las pruebas');
+  }
+
+  const cliente = new pg.Client({
+    connectionString: process.env.DATABASE_URL,
+    ssl: /sslmode=require/.test(process.env.DATABASE_URL) ? { rejectUnauthorized: false } : undefined,
+  });
+  await cliente.connect();
+  await cliente.query('DROP SCHEMA IF EXISTS public CASCADE');
+  await cliente.query('CREATE SCHEMA public');
+  await cliente.end();
+}
 
 function registrar(texto) {
   lineas.push(texto);
@@ -28,7 +46,7 @@ function esperar(ms) {
 }
 
 async function esperarServidor() {
-  for (let intento = 0; intento < 60; intento += 1) {
+  for (let intento = 0; intento < 300; intento += 1) {
     try {
       const respuesta = await fetch(`${BASE}/api/health`);
       if (respuesta.ok) return;
@@ -41,7 +59,7 @@ async function esperarServidor() {
 function iniciar() {
   servidor = spawn(process.execPath, [path.join(RAIZ, 'api', 'src', 'server.js')], {
     cwd: RAIZ,
-    env: { ...process.env, PORT: String(PUERTO), DB_PATH, ALMACEN_PATH },
+    env: { ...process.env, PORT: String(PUERTO), ALMACEN_PATH, SEED_ON_START: '1' },
     stdio: 'ignore',
   });
 }
@@ -76,9 +94,10 @@ const sumar = (dias) => new Date(Date.now() + dias * 864e5).toISOString().slice(
 
 async function ejecutar() {
   registrar('PFS 2 MiBodegaControl - pruebas de humo');
-  registrar(`Base temporal: ${DB_PATH}`);
+  registrar(`Base de pruebas: ${process.env.NEON_BRANCH || 'manual'}`);
   registrar('');
 
+  await prepararBase();
   iniciar();
   await esperarServidor();
 
@@ -339,5 +358,5 @@ try {
 } finally {
   await detener();
   fs.writeFileSync(path.join(RAIZ, 'pruebas', 'resultados.txt'), `${lineas.join('\n')}\n`);
-  try { fs.rmSync(carpeta, { recursive: true, force: true }); } catch { /* temporal */ }
+  try { fs.rmSync(ALMACEN_PATH, { recursive: true, force: true }); } catch { /* temporal */ }
 }
