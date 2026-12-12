@@ -9,7 +9,6 @@ const enlaces = [
   { a: '/panel', texto: 'Panel' },
   { a: '/inventario', texto: 'Inventario' },
   { a: '/recepciones', texto: 'Recepciones' },
-  { a: '/ventas', texto: 'Ventas' },
   { a: '/vencimientos', texto: 'Vencimientos' },
   { a: '/movimientos', texto: 'Movimientos' },
   { a: '/reportes', texto: 'Reportes' },

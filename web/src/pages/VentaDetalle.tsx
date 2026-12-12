@@ -51,7 +51,7 @@ export function VentaDetalle() {
           <p className="sub">Comprobante interno, detalle por lote y estado de la operación.</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Link className="btn" to="/ventas"><ArrowLeft size={15} /> Volver</Link>
+          <Link className="btn" to="/reportes?tab=ventas"><ArrowLeft size={15} /> Volver</Link>
           <button className="btn" onClick={() => window.print()}><Printer size={15} /> Imprimir</button>
           {esAdmin && venta.estado === 'confirmada' && (
             <button className="btn btn-peligro" onClick={anular}><Undo2 size={15} /> Anular venta</button>

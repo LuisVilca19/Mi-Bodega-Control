@@ -5,7 +5,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { Badge, Banner, Cargando, Dinero, Fecha } from '../ui';
 
-export function Ventas() {
+export function Ventas({ embebido = false }: { embebido?: boolean }) {
   const { usuario } = useAuth();
   const esAdmin = usuario?.perfil === 'admin';
   const [ventas, setVentas] = useState<any[]>([]);
@@ -47,13 +47,15 @@ export function Ventas() {
 
   return (
     <>
-      <div className="cabecera">
-        <div>
-          <h1>Ventas</h1>
-          <p className="sub">Historial de ventas, detalle por lote y anulación con reposición de stock.</p>
+      {!embebido && (
+        <div className="cabecera">
+          <div>
+            <h1>Ventas</h1>
+            <p className="sub">Historial de ventas, detalle por lote y anulación con reposición de stock.</p>
+          </div>
+          <Link className="btn btn-primario" to="/ventas/nueva"><PlusCircle size={15} /> Nueva venta</Link>
         </div>
-        <Link className="btn btn-primario" to="/ventas/nueva"><PlusCircle size={15} /> Nueva venta</Link>
-      </div>
+      )}
 
       <Banner tipo="error" mensaje={error} />
       <Banner tipo="ok" mensaje={aviso} />

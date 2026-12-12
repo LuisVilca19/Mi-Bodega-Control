@@ -11,7 +11,6 @@ import { Recepciones } from './pages/Recepciones';
 import { RecepcionNueva } from './pages/RecepcionNueva';
 import { RecepcionDetalle } from './pages/RecepcionDetalle';
 import { VentaNueva } from './pages/VentaNueva';
-import { Ventas } from './pages/Ventas';
 import { VentaDetalle } from './pages/VentaDetalle';
 import { Vencimientos } from './pages/Vencimientos';
 import { Movimientos } from './pages/Movimientos';
@@ -47,7 +46,7 @@ export default function App() {
               <Route path="/inventario" element={<Inventario />} />
               <Route path="/recepciones" element={<Recepciones />} />
               <Route path="/recepciones/:id" element={<RecepcionDetalle />} />
-              <Route path="/ventas" element={<Ventas />} />
+              <Route path="/ventas" element={<Navigate to="/reportes?tab=ventas" replace />} />
               <Route path="/ventas/nueva" element={<VentaNueva />} />
               <Route path="/ventas/:id" element={<VentaDetalle />} />
               <Route path="/vencimientos" element={<Vencimientos />} />

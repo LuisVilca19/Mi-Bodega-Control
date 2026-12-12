@@ -170,28 +170,72 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: flex; align-items: center; gap: 14px; padding: 13px 0;
 }
 .nav {
-  display: flex; align-items: center; gap: 3px; flex-wrap: nowrap;
-  min-width: 0;
+  display: inline-flex; align-items: center; gap: 3px; flex-wrap: nowrap;
+  min-width: 0; padding: 4px;
+  background: var(--papel); border: 1px solid var(--linea); border-radius: 999px;
+  box-shadow:
+    0 1px 1px rgba(14, 17, 22, 0.04),
+    0 18px 36px -28px rgba(14, 17, 22, 0.2);
 }
 .nav a, .nav-admin-boton {
-  color: var(--tinta-suave); padding: 7px 8px; border-radius: 6px;
-  font-size: 13px; font-weight: 500; line-height: 1.2;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 32px; padding: 0 12px; border-radius: 999px;
+  color: var(--tinta-suave); background: transparent;
+  font-size: 12.5px; font-weight: 500; line-height: 1.2;
   text-decoration: none; white-space: nowrap; flex: 0 0 auto;
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.nav a:hover, .nav-admin-boton:hover { color: var(--tinta); background: rgba(0, 0, 0, 0.04); }
+.nav a:hover, .nav-admin-boton:hover { color: var(--tinta); background: rgba(20, 90, 117, 0.07); }
 .nav a.active, .nav-admin-boton.activo {
-  color: var(--tinta); font-weight: 500;
-  background: rgba(0, 0, 0, 0.05);
-  box-shadow: inset 0 -2px 0 var(--azul);
+  color: #fffaf0; font-weight: 500;
+  background: var(--tinta);
+  box-shadow:
+    0 1px 1px rgba(14, 17, 22, 0.06),
+    0 8px 18px -10px rgba(14, 17, 22, 0.5);
 }
+.nav a.active:hover, .nav-admin-boton.activo:hover { color: #fffaf0; background: var(--tinta); }
 
 .nav-admin { position: relative; flex: 0 0 auto; }
 .nav-admin-boton {
   display: inline-flex; align-items: center; gap: 4px;
   border: 0; background: transparent; cursor: pointer;
 }
-.nav-admin-boton.abierto { color: var(--tinta); background: rgba(0, 0, 0, 0.05); }
+.nav-admin-boton.abierto { color: var(--tinta); background: rgba(20, 90, 117, 0.07); }
+.nav-admin-boton.activo.abierto { color: #fffaf0; background: var(--tinta); }
 .nav-admin-boton .girado { transform: rotate(180deg); }
+
+.tabs-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px; margin-bottom: 18px;
+  background: var(--papel); border: 1px solid var(--linea);
+  border-radius: 999px;
+  box-shadow:
+    0 1px 1px rgba(14, 17, 22, 0.04),
+    0 18px 36px -28px rgba(14, 17, 22, 0.2);
+}
+.tabs-pill button {
+  height: 34px; padding: 0 18px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--tinta-suave);
+  font-size: 13.5px; font-weight: 500; cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tabs-pill button:hover { color: var(--tinta); background: rgba(20, 90, 117, 0.07); }
+.tabs-pill button.activo {
+  background: var(--tinta); color: #fffaf0;
+  box-shadow:
+    0 1px 1px rgba(14, 17, 22, 0.06),
+    0 8px 18px -10px rgba(14, 17, 22, 0.5);
+}
+.tabs-pill button:focus-visible {
+  outline: 0; box-shadow: 0 0 0 3px rgba(46, 125, 239, 0.28);
+}
 .nav-admin-menu {
   position: absolute; top: calc(100% + 7px); right: 0; z-index: 45;
   min-width: 196px; padding: 6px;
@@ -385,12 +429,16 @@ td.acciones { white-space: nowrap; text-align: right; }
     max-height: calc(100vh - 90px); overflow-y: auto;
   }
   .nav.nav-abierto { display: flex; }
-  .nav a { width: 100%; padding: 10px 12px; }
-  .nav a.active {
+  .nav a, .nav-admin-boton {
+    width: 100%; height: auto; justify-content: flex-start;
+    padding: 10px 12px; border-radius: 8px; font-size: 13.5px;
+  }
+  .nav a.active, .nav-admin-boton.activo,
+  .nav-admin-boton.activo.abierto {
     box-shadow: none; background: var(--azul-bg); color: var(--azul-oscuro);
   }
   .nav-admin { width: 100%; }
-  .nav-admin-boton { width: 100%; justify-content: space-between; padding: 10px 12px; }
+  .nav-admin-boton { width: 100%; justify-content: space-between; }
   .nav-admin-menu {
     position: static; min-width: 0; padding: 2px 0 4px 8px;
     border: 0; box-shadow: none;
@@ -415,6 +463,14 @@ td.acciones { white-space: nowrap; text-align: right; }
   .cabecera h1 { font-size: 28px; }
   .linea-venta { grid-template-columns: 1fr 1fr; }
   .comprobante-datos { grid-template-columns: 1fr 1fr; }
+  .tabs-pill { display: flex; width: 100%; }
+  .tabs-pill button { flex: 1; padding: 0 10px; }
+  .barra { display: grid; grid-template-columns: 1fr; gap: 10px; align-items: stretch; }
+  .barra .campo, .barra .input, .barra select { width: 100%; min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav a, .nav-admin-boton, .tabs-pill button { transition: none; }
 }
 
 @media (max-width: 390px) {
