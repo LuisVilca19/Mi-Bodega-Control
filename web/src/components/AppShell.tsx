@@ -1,18 +1,18 @@
-import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
-  BarChart3, Boxes, CalendarClock, History, LayoutDashboard, LogOut, PackagePlus,
-  ReceiptText, ScrollText, Settings, ShoppingCart, UserRound, Users,
+  Boxes, ChevronDown, LogOut, Menu, PackagePlus, ScrollText, Settings, UserRound, Users, X,
 } from 'lucide-react';
 import { useAuth } from '../auth';
 
 const enlaces = [
-  { a: '/panel', texto: 'Panel', icono: LayoutDashboard },
-  { a: '/inventario', texto: 'Inventario', icono: Boxes },
-  { a: '/recepciones', texto: 'Recepciones', icono: ReceiptText },
-  { a: '/ventas', texto: 'Ventas', icono: ShoppingCart },
-  { a: '/vencimientos', texto: 'Vencimientos', icono: CalendarClock },
-  { a: '/movimientos', texto: 'Movimientos', icono: History },
-  { a: '/reportes', texto: 'Reportes', icono: BarChart3 },
+  { a: '/panel', texto: 'Panel' },
+  { a: '/inventario', texto: 'Inventario' },
+  { a: '/recepciones', texto: 'Recepciones' },
+  { a: '/ventas', texto: 'Ventas' },
+  { a: '/vencimientos', texto: 'Vencimientos' },
+  { a: '/movimientos', texto: 'Movimientos' },
+  { a: '/reportes', texto: 'Reportes' },
 ];
 
 const enlacesAdmin = [
@@ -24,40 +24,98 @@ const enlacesAdmin = [
 export function AppShell() {
   const { usuario, logout } = useAuth();
   const navegar = useNavigate();
+  const ubicacion = useLocation();
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const [adminAbierto, setAdminAbierto] = useState(false);
+  const adminRef = useRef<HTMLDivElement>(null);
+
+  const adminActivo = enlacesAdmin.some((enlace) => ubicacion.pathname.startsWith(enlace.a));
+
+  useEffect(() => {
+    setMenuAbierto(false);
+    setAdminAbierto(false);
+  }, [ubicacion.pathname]);
+
+  useEffect(() => {
+    function fuera(evento: MouseEvent) {
+      if (adminRef.current && !adminRef.current.contains(evento.target as Node)) {
+        setAdminAbierto(false);
+      }
+    }
+    document.addEventListener('mousedown', fuera);
+    return () => document.removeEventListener('mousedown', fuera);
+  }, []);
 
   function salir() {
     logout();
     navegar('/login', { replace: true });
   }
 
+  function cerrar() {
+    setMenuAbierto(false);
+    setAdminAbierto(false);
+  }
+
   return (
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to="/panel" className="marca" style={{ color: 'inherit' }}>
+          <Link to="/panel" className="marca" style={{ color: 'inherit' }} onClick={cerrar}>
             <span className="marca-icono"><Boxes size={18} /></span>
             <span>MiBodegaControl</span>
           </Link>
 
-          <nav className="nav">
+          <button
+            className="btn-menu"
+            type="button"
+            aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={menuAbierto}
+            aria-controls="menu-principal"
+            onClick={() => setMenuAbierto((valor) => !valor)}
+          >
+            {menuAbierto ? <X size={19} /> : <Menu size={19} />}
+          </button>
+
+          <nav id="menu-principal" className={`nav ${menuAbierto ? 'nav-abierto' : ''}`}>
             {enlaces.map((enlace) => (
-              <NavLink key={enlace.a} to={enlace.a}>{enlace.texto}</NavLink>
+              <NavLink key={enlace.a} to={enlace.a} onClick={cerrar}>{enlace.texto}</NavLink>
             ))}
-            {usuario?.perfil === 'admin' && enlacesAdmin.map((enlace) => (
-              <NavLink key={enlace.a} to={enlace.a}><enlace.icono size={13} style={{ marginRight: 4, verticalAlign: '-2px' }} />{enlace.texto}</NavLink>
-            ))}
+
             {usuario?.perfil === 'admin' && (
-              <NavLink to="/inventario/nuevo" style={{ display: 'none' }}>Nuevo</NavLink>
+              <div className="nav-admin" ref={adminRef}>
+                <button
+                  type="button"
+                  className={`nav-admin-boton ${adminAbierto ? 'abierto' : ''} ${adminActivo ? 'activo' : ''}`}
+                  aria-expanded={adminAbierto}
+                  aria-haspopup="true"
+                  onClick={() => setAdminAbierto((valor) => !valor)}
+                >
+                  Administración
+                  <ChevronDown size={14} className={adminAbierto ? 'girado' : ''} />
+                </button>
+
+                <div className={`nav-admin-menu ${adminAbierto ? 'abierto' : ''}`}>
+                  {enlacesAdmin.map((enlace) => (
+                    <NavLink key={enlace.a} to={enlace.a} onClick={cerrar}>
+                      <enlace.icono size={14} />
+                      {enlace.texto}
+                    </NavLink>
+                  ))}
+                </div>
+              </div>
             )}
           </nav>
 
           <div className="usuario-caja">
-            <Link to="/perfil" className="usuario-datos" style={{ color: 'inherit' }} title="Mi perfil">
+            <Link to="/perfil" className="usuario-datos" style={{ color: 'inherit' }} title="Mi perfil" onClick={cerrar}>
               <strong><UserRound size={12} style={{ verticalAlign: '-1px' }} /> {usuario?.nombre}</strong>
               <small>{usuario?.perfil === 'admin' ? 'Administrador' : 'Cajero'} · {usuario?.negocio}</small>
             </Link>
+            <Link to="/perfil" className="btn btn-pequeno btn-plano btn-perfil-movil" title="Mi perfil" aria-label="Mi perfil" onClick={cerrar}>
+              <UserRound size={15} />
+            </Link>
             <button className="btn btn-pequeno" onClick={salir} title="Cerrar sesión">
-              <LogOut size={14} /> Salir
+              <LogOut size={14} /> <span className="texto-salir">Salir</span>
             </button>
           </div>
         </div>
