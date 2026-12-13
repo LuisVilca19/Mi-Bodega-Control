@@ -26,13 +26,19 @@ export function AppShell() {
   const ubicacion = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [adminAbierto, setAdminAbierto] = useState(false);
+  const [usuarioAbierto, setUsuarioAbierto] = useState(false);
+  const [conHover] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches,
+  );
   const adminRef = useRef<HTMLDivElement>(null);
+  const usuarioRef = useRef<HTMLDivElement>(null);
 
   const adminActivo = enlacesAdmin.some((enlace) => ubicacion.pathname.startsWith(enlace.a));
 
   useEffect(() => {
     setMenuAbierto(false);
     setAdminAbierto(false);
+    setUsuarioAbierto(false);
   }, [ubicacion.pathname]);
 
   useEffect(() => {
@@ -40,9 +46,23 @@ export function AppShell() {
       if (adminRef.current && !adminRef.current.contains(evento.target as Node)) {
         setAdminAbierto(false);
       }
+      if (usuarioRef.current && !usuarioRef.current.contains(evento.target as Node)) {
+        setUsuarioAbierto(false);
+      }
+    }
+    function tecla(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') {
+        setAdminAbierto(false);
+        setUsuarioAbierto(false);
+        setMenuAbierto(false);
+      }
     }
     document.addEventListener('mousedown', fuera);
-    return () => document.removeEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('mousedown', fuera);
+      document.removeEventListener('keydown', tecla);
+    };
   }, []);
 
   function salir() {
@@ -53,6 +73,7 @@ export function AppShell() {
   function cerrar() {
     setMenuAbierto(false);
     setAdminAbierto(false);
+    setUsuarioAbierto(false);
   }
 
   return (
@@ -105,17 +126,49 @@ export function AppShell() {
             )}
           </nav>
 
-          <div className="usuario-caja">
-            <Link to="/perfil" className="usuario-datos" style={{ color: 'inherit' }} title="Mi perfil" onClick={cerrar}>
-              <strong><UserRound size={12} style={{ verticalAlign: '-1px' }} /> {usuario?.nombre}</strong>
-              <small>{usuario?.perfil === 'admin' ? 'Administrador' : 'Cajero'} · {usuario?.negocio}</small>
-            </Link>
-            <Link to="/perfil" className="btn btn-pequeno btn-plano btn-perfil-movil" title="Mi perfil" aria-label="Mi perfil" onClick={cerrar}>
-              <UserRound size={15} />
-            </Link>
-            <button className="btn btn-pequeno" onClick={salir} title="Cerrar sesión">
-              <LogOut size={14} /> <span className="texto-salir">Salir</span>
+          <div
+            className="usuario-caja"
+            ref={usuarioRef}
+            onMouseEnter={conHover ? () => setUsuarioAbierto(true) : undefined}
+            onMouseLeave={conHover ? () => setUsuarioAbierto(false) : undefined}
+            onBlur={(evento) => {
+              if (!evento.currentTarget.contains(evento.relatedTarget as Node)) {
+                setUsuarioAbierto(false);
+              }
+            }}
+          >
+            <button
+              type="button"
+              className={`usuario-boton ${usuarioAbierto ? 'abierto' : ''}`}
+              aria-haspopup="menu"
+              aria-expanded={usuarioAbierto}
+              aria-label="Menú de cuenta"
+              onClick={() => setUsuarioAbierto(conHover ? true : (valor) => !valor)}
+              onFocus={(evento) => {
+                if ((evento.target as HTMLElement).matches(':focus-visible')) {
+                  setUsuarioAbierto(true);
+                }
+              }}
+            >
+              <span className="usuario-avatar"><UserRound size={16} /></span>
+              <span className="usuario-texto">
+                <strong>{usuario?.nombre}</strong>
+                <small>{usuario?.perfil === 'admin' ? 'Administrador' : 'Cajero'} · {usuario?.negocio}</small>
+              </span>
+              <ChevronDown size={14} className="chevron" />
             </button>
+
+            <div className={`usuario-menu ${usuarioAbierto ? 'abierto' : ''}`} role="menu" aria-label="Cuenta">
+              <Link to="/perfil" role="menuitem" className="usuario-menu-item" onClick={cerrar}>
+                <UserRound size={15} />
+                Mi perfil
+              </Link>
+              <div className="usuario-menu-sep" role="separator" />
+              <button type="button" role="menuitem" className="usuario-menu-item peligro" onClick={salir}>
+                <LogOut size={15} />
+                Cerrar sesión
+              </button>
+            </div>
           </div>
         </div>
       </header>
